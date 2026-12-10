@@ -31,7 +31,7 @@ Other commands: `npm run build`, `npm run preview`, `npm run lint`.
 
 ## Demo accounts
 
-The login page shows these, because the app has two roles and both need testing.
+Use these to test both roles. The login page itself shows no credentials.
 
 | Role | Email | Password |
 |---|---|---|

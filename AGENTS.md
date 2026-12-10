@@ -10,8 +10,8 @@ submissions. It reports hours saved per week by tool and by department.
 
 - Repository: https://github.com/spopovic47-alt/AI-Use-Case-Tracker
 - Working app: https://ai-use-case-trackerup.netlify.app (deploys from `main`)
-- The login page must show the demo manager's email and password, because the
-  grader needs to test both roles.
+- Demo accounts live in the README. The login page shows no credentials (removed
+  on request) - do not re-add them.
 
 ## Stack
 
@@ -75,7 +75,7 @@ src/
   pages/          one file per route
   lib/            api.js (data seam), auth.jsx (session), supabase.js (client),
                   format.js (helpers)
-  constants.js    AI_TOOLS, STATUSES, screenshot limits, demo credentials
+  constants.js    AI_TOOLS, STATUSES, screenshot limits
   App.jsx         routes
   main.jsx        entry
 public/
@@ -96,7 +96,7 @@ netlify.toml      build command, publish dir, node version, SPA redirect
 | `/use-cases/:id/edit` | owner only | Edit form |
 | `/review` | manager | All use cases, filters, status, comment |
 | `/dashboard` | manager | Totals, per-status, per-department, per-tool |
-| `/login` | public | Sign in, plus the demo manager credentials |
+| `/login` | public | Sign in |
 | `/signup` | public | Sign up |
 | `/onboarding` | employee | Department step right after sign-up |
 
