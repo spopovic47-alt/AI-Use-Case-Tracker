@@ -1,0 +1,2 @@
+/* Required by Netlify so any deep link serves the SPA instead of 404ing. */
+/* /index.html 200
