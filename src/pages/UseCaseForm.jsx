@@ -10,7 +10,7 @@ import { AI_TOOLS } from '../constants'
 import { useAuth } from '../lib/auth'
 import { Field } from '../components/Field'
 import StatusBadge from '../components/StatusBadge'
-import { ErrorNotice } from '../components/states'
+import { EmptyState, ErrorNotice } from '../components/states'
 import {
   buttonPrimary,
   buttonSecondary,
@@ -134,6 +134,33 @@ export default function UseCaseForm() {
           <div className="h-24 w-full animate-pulse rounded bg-slate-100" />
           <div className="h-9 w-2/3 animate-pulse rounded bg-slate-100" />
         </div>
+      </div>
+    )
+  }
+
+  // An edit link for a row the user cannot see (deleted, or someone else's).
+  // RLS returns nothing, so there is no form to fill in.
+  if (isEdit && !existing && error) {
+    return (
+      <div className="space-y-6">
+        <Link
+          to="/"
+          className="text-xs font-medium text-slate-500 transition hover:text-slate-900"
+        >
+          ← Back to my use cases
+        </Link>
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+          Edit use case
+        </h1>
+        <EmptyState
+          title="That use case isn’t available"
+          description="It may have been deleted, or it belongs to someone else."
+          action={
+            <Link to="/" className={buttonPrimary}>
+              Back to my use cases
+            </Link>
+          }
+        />
       </div>
     )
   }
