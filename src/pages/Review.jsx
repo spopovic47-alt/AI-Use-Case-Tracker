@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
-import { listAllUseCases, listDepartments, reviewUseCase } from '../lib/api'
+import {
+  getScreenshotUrls,
+  listAllUseCases,
+  listDepartments,
+  reviewUseCase,
+} from '../lib/api'
 import { STATUSES } from '../constants'
 import StatusBadge from '../components/StatusBadge'
 import { EmptyState, ErrorNotice, LoadingRows } from '../components/states'
@@ -19,6 +24,7 @@ export default function Review() {
   const [filters, setFilters] = useState({ status: ALL, department_id: ALL })
   const [departments, setDepartments] = useState([])
   const [rows, setRows] = useState(null)
+  const [shots, setShots] = useState(() => new Map())
   const [error, setError] = useState('')
   const [flash, setFlash] = useState('')
 
@@ -29,7 +35,20 @@ export default function Review() {
   const load = useCallback(async () => {
     try {
       setError('')
-      setRows(await listAllUseCases(filters))
+      const list = await listAllUseCases(filters)
+      setRows(list)
+
+      // Images are optional: a signing failure hides thumbnails, not the rows.
+      const paths = list.map((row) => row.screenshot_path).filter(Boolean)
+      if (paths.length === 0) {
+        setShots(new Map())
+      } else {
+        try {
+          setShots(await getScreenshotUrls(paths))
+        } catch {
+          setShots(new Map())
+        }
+      }
     } catch (err) {
       setError(err.message)
       setRows([])
@@ -213,6 +232,11 @@ export default function Review() {
                   <RowGroup
                     key={row.id}
                     row={row}
+                    shotUrl={
+                      row.screenshot_path
+                        ? shots.get(row.screenshot_path) ?? null
+                        : null
+                    }
                     isOpen={openId === row.id}
                     draft={draft}
                     setDraft={setDraft}
@@ -233,6 +257,7 @@ export default function Review() {
 
 function RowGroup({
   row,
+  shotUrl,
   isOpen,
   draft,
   setDraft,
@@ -284,6 +309,34 @@ function RowGroup({
       {isOpen ? (
         <tr className="bg-slate-50">
           <td colSpan={7} className="px-4 py-4">
+            {shotUrl ? (
+              <div className="mb-4 flex flex-wrap items-start gap-3 rounded-lg border border-slate-200 bg-white p-3">
+                <a
+                  href={shotUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="shrink-0"
+                >
+                  <img
+                    src={shotUrl}
+                    alt={`Screenshot for ${row.title}`}
+                    loading="lazy"
+                    className="h-24 w-36 rounded-md border border-slate-200 object-cover"
+                  />
+                </a>
+                <div className="text-xs text-slate-500">
+                  <p className="font-semibold text-slate-700">Screenshot</p>
+                  <a
+                    href={shotUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-1 inline-block font-medium text-slate-600 underline underline-offset-2 hover:text-slate-900"
+                  >
+                    Open full size
+                  </a>
+                </div>
+              </div>
+            ) : null}
             <form
               onSubmit={onSubmit}
               className="rounded-lg border border-slate-200 bg-white p-4"

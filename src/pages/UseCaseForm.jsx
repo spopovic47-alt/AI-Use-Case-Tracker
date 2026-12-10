@@ -1,14 +1,19 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
   createUseCase,
+  deleteScreenshot,
+  getScreenshotUrl,
   getUseCase,
   listDepartments,
+  setScreenshotPath,
   updateUseCase,
+  uploadScreenshot,
 } from '../lib/api'
 import { AI_TOOLS } from '../constants'
 import { useAuth } from '../lib/auth'
 import { Field } from '../components/Field'
+import { ScreenshotField } from '../components/ScreenshotField'
 import StatusBadge from '../components/StatusBadge'
 import { EmptyState, ErrorNotice } from '../components/states'
 import {
@@ -30,6 +35,7 @@ export default function UseCaseForm() {
   const { id } = useParams()
   const isEdit = Boolean(id)
   const navigate = useNavigate()
+  const location = useLocation()
   const { profile } = useAuth()
 
   const [form, setForm] = useState(EMPTY)
@@ -39,6 +45,24 @@ export default function UseCaseForm() {
   const [saving, setSaving] = useState(false)
   const [errors, setErrors] = useState({})
   const [error, setError] = useState('')
+
+  const [screenshotFile, setScreenshotFile] = useState(null)
+  const [existingScreenshotUrl, setExistingScreenshotUrl] = useState(null)
+  const [removeScreenshot, setRemoveScreenshot] = useState(false)
+  const [screenshotError, setScreenshotError] = useState('')
+
+  // Set when a create succeeded but its upload did not. Held in local state so
+  // clearing the history entry below does not hide the message.
+  const [notice, setNotice] = useState(() => location.state?.notice ?? '')
+
+  // Route changes between /use-cases/new and /:id/edit reuse this component,
+  // so pick the notice up from location as well as from the initial state.
+  useEffect(() => {
+    if (location.state?.notice) {
+      setNotice(location.state.notice)
+      navigate(location.pathname, { replace: true, state: null })
+    }
+  }, [location.state, location.pathname, navigate])
 
   useEffect(() => {
     let alive = true
@@ -60,6 +84,15 @@ export default function UseCaseForm() {
             department_id: row.department_id ?? '',
             hours_saved_per_week: String(row.hours_saved_per_week ?? 0),
           })
+
+          if (row.screenshot_path) {
+            try {
+              const url = await getScreenshotUrl(row.screenshot_path)
+              if (alive) setExistingScreenshotUrl(url)
+            } catch {
+              /* the image is optional; the rest of the form still works */
+            }
+          }
         } else {
           setForm({
             ...EMPTY,
@@ -98,6 +131,38 @@ export default function UseCaseForm() {
     return Object.keys(next).length === 0
   }
 
+  function chooseScreenshot(file) {
+    setScreenshotFile(file)
+    setRemoveScreenshot(false)
+    setScreenshotError('')
+  }
+
+  function clearScreenshot() {
+    setScreenshotFile(null)
+    setRemoveScreenshot(true)
+    setExistingScreenshotUrl(null)
+    setScreenshotError('')
+  }
+
+  /**
+   * Uploads, replaces or clears the image once the row exists. Storage needs an
+   * owned row before a policy allows the write, which is why this runs after
+   * the insert. A failure here never loses the written content.
+   */
+  async function applyScreenshot(useCaseId, currentPath) {
+    if (screenshotFile) {
+      const nextPath = await uploadScreenshot(screenshotFile, useCaseId)
+      await setScreenshotPath(useCaseId, nextPath)
+      if (currentPath) await deleteScreenshot(currentPath)
+      return
+    }
+
+    if (removeScreenshot && currentPath) {
+      await setScreenshotPath(useCaseId, null)
+      await deleteScreenshot(currentPath)
+    }
+  }
+
   async function handleSubmit(event) {
     event.preventDefault()
     setError('')
@@ -112,10 +177,26 @@ export default function UseCaseForm() {
         department_id: form.department_id,
         hours_saved_per_week: Number(form.hours_saved_per_week) || 0,
       }
+
       if (isEdit) {
         await updateUseCase(id, payload)
-      } else {
-        await createUseCase(payload)
+        await applyScreenshot(id, existing?.screenshot_path ?? null)
+        navigate('/')
+        return
+      }
+
+      const created = await createUseCase(payload)
+      try {
+        await applyScreenshot(created.id, null)
+      } catch (err) {
+        // The row exists now. Send the author to the edit page rather than
+        // letting a second submit insert a duplicate.
+        navigate(`/use-cases/${created.id}/edit`, {
+          state: {
+            notice: `${err.message} The use case is saved — attach the screenshot again from here.`,
+          },
+        })
+        return
       }
       navigate('/')
     } catch (err) {
@@ -197,6 +278,12 @@ export default function UseCaseForm() {
           ) : (
             <span className="text-xs text-slate-400">No manager comment yet</span>
           )}
+        </div>
+      ) : null}
+
+      {notice ? (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          {notice}
         </div>
       ) : null}
 
@@ -299,6 +386,16 @@ export default function UseCaseForm() {
               />
             </Field>
           </div>
+
+          <ScreenshotField
+            file={screenshotFile}
+            existingUrl={existingScreenshotUrl}
+            onSelect={chooseScreenshot}
+            onRemove={clearScreenshot}
+            onError={setScreenshotError}
+            error={screenshotError}
+            disabled={saving}
+          />
         </div>
 
         <div className="mt-6 flex items-center gap-3 border-t border-slate-100 pt-5">

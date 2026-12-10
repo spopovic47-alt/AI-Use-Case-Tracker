@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { deleteUseCase, listMyUseCases } from '../lib/api'
+import { deleteUseCase, getScreenshotUrls, listMyUseCases } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import StatusBadge from '../components/StatusBadge'
 import { EmptyState, ErrorNotice, LoadingRows } from '../components/states'
@@ -10,6 +10,7 @@ import { formatDate, formatHours } from '../lib/format'
 export default function MyUseCases() {
   const { user, profile } = useAuth()
   const [rows, setRows] = useState(null)
+  const [shots, setShots] = useState(() => new Map())
   const [error, setError] = useState('')
   const [busyId, setBusyId] = useState(null)
 
@@ -17,7 +18,20 @@ export default function MyUseCases() {
     if (!user) return
     try {
       setError('')
-      setRows(await listMyUseCases(user.id))
+      const list = await listMyUseCases(user.id)
+      setRows(list)
+
+      // Images are optional: a signing failure hides thumbnails, not the rows.
+      const paths = list.map((row) => row.screenshot_path).filter(Boolean)
+      if (paths.length === 0) {
+        setShots(new Map())
+      } else {
+        try {
+          setShots(await getScreenshotUrls(paths))
+        } catch {
+          setShots(new Map())
+        }
+      }
     } catch (err) {
       setError(err.message)
       setRows([])
@@ -36,7 +50,7 @@ export default function MyUseCases() {
 
     setBusyId(row.id)
     try {
-      await deleteUseCase(row.id)
+      await deleteUseCase(row.id, row.screenshot_path)
       await load()
     } catch (err) {
       setError(err.message)
@@ -124,52 +138,74 @@ export default function MyUseCases() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {rows.map((row) => (
-                  <tr key={row.id} className="transition hover:bg-slate-50/60">
-                    <td className={td}>
-                      <p className="font-medium text-slate-900">{row.title}</p>
-                      <p className="mt-1 max-w-xl text-xs leading-relaxed text-slate-500">
-                        {row.problem}
-                      </p>
-                      {row.manager_comment ? (
-                        <p className="mt-2 max-w-xl rounded-md bg-slate-50 px-2.5 py-1.5 text-xs text-slate-600 ring-1 ring-slate-200/70">
-                          <span className="font-semibold text-slate-700">
-                            Manager:
-                          </span>{' '}
-                          {row.manager_comment}
+                {rows.map((row) => {
+                  const shot = row.screenshot_path
+                    ? shots.get(row.screenshot_path)
+                    : null
+
+                  return (
+                    <tr key={row.id} className="transition hover:bg-slate-50/60">
+                      <td className={td}>
+                        {shot ? (
+                          <a
+                            href={shot}
+                            target="_blank"
+                            rel="noreferrer"
+                            title="Open screenshot full size"
+                            className="mb-2 block w-fit"
+                          >
+                            <img
+                              src={shot}
+                              alt={`Screenshot for ${row.title}`}
+                              loading="lazy"
+                              className="h-16 w-24 rounded-md border border-slate-200 object-cover"
+                            />
+                          </a>
+                        ) : null}
+                        <p className="font-medium text-slate-900">{row.title}</p>
+                        <p className="mt-1 max-w-xl text-xs leading-relaxed text-slate-500">
+                          {row.problem}
                         </p>
-                      ) : null}
-                    </td>
-                    <td className={td}>{row.ai_tool}</td>
-                    <td className={`${td} tabular whitespace-nowrap`}>
-                      {formatHours(row.hours_saved_per_week)}
-                    </td>
-                    <td className={td}>
-                      <StatusBadge status={row.status} />
-                    </td>
-                    <td className={`${td} whitespace-nowrap text-xs text-slate-500`}>
-                      {formatDate(row.created_at)}
-                    </td>
-                    <td className={`${td} whitespace-nowrap text-right`}>
-                      <div className="flex items-center justify-end gap-2">
-                        <Link
-                          to={`/use-cases/${row.id}/edit`}
-                          className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
-                        >
-                          Edit
-                        </Link>
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(row)}
-                          disabled={busyId === row.id}
-                          className={buttonDanger}
-                        >
-                          {busyId === row.id ? 'Deleting…' : 'Delete'}
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                        {row.manager_comment ? (
+                          <p className="mt-2 max-w-xl rounded-md bg-slate-50 px-2.5 py-1.5 text-xs text-slate-600 ring-1 ring-slate-200/70">
+                            <span className="font-semibold text-slate-700">
+                              Manager:
+                            </span>{' '}
+                            {row.manager_comment}
+                          </p>
+                        ) : null}
+                      </td>
+                      <td className={td}>{row.ai_tool}</td>
+                      <td className={`${td} tabular whitespace-nowrap`}>
+                        {formatHours(row.hours_saved_per_week)}
+                      </td>
+                      <td className={td}>
+                        <StatusBadge status={row.status} />
+                      </td>
+                      <td className={`${td} whitespace-nowrap text-xs text-slate-500`}>
+                        {formatDate(row.created_at)}
+                      </td>
+                      <td className={`${td} whitespace-nowrap text-right`}>
+                        <div className="flex items-center justify-end gap-2">
+                          <Link
+                            to={`/use-cases/${row.id}/edit`}
+                            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+                          >
+                            Edit
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(row)}
+                            disabled={busyId === row.id}
+                            className={buttonDanger}
+                          >
+                            {busyId === row.id ? 'Deleting…' : 'Delete'}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>

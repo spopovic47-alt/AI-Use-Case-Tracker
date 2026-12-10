@@ -58,7 +58,10 @@ Function with the key held as a Supabase secret.
    `netlify.toml`, the SPA redirect survives a hard refresh, the README covers
    setup and demo accounts, and the first project skill ships in
    `.claude/skills/add-ai-tool/`.
-4. **Stretch:** Edge Function auto-categorisation, screenshot attachment.
+4. **Screenshot attachment (branch `phase/4-screenshot`).** One optional image
+   per use case, stored in a private Supabase Storage bucket, readable by the
+   author and managers only.
+5. **Stretch:** Edge Function auto-categorisation.
 
 `src/lib/api.js` remains the only module that touches data, which is what keeps
 the rest of the app independent of the storage layer.
@@ -113,7 +116,8 @@ Table and column names are fixed. Do not rename them.
   `problem` text, `ai_tool` text (ChatGPT | Claude | Copilot | Gemini | Other),
   `department_id` uuid -> `departments`, `hours_saved_per_week` numeric,
   `status` text (Idea | Testing | In use | Rejected, default `Idea`),
-  `manager_comment` text, `created_at`, `updated_at`
+  `manager_comment` text, `screenshot_path` text (nullable object key),
+  `created_at`, `updated_at`
 
 `AI_TOOLS` and `STATUSES` in `src/constants.js` mirror the database `check`
 constraints exactly. Changing an allowed value means touching the migration, the
@@ -147,6 +151,20 @@ Migration `20261210000003_rls_policies.sql`
   no insert policy, the security-definer trigger is the only way in
 - `use_cases`: select/update own-or-manager, insert own only, delete own only
 
+Migration `20261210000004_use_case_screenshot.sql`
+- `screenshot_path` text, nullable, checked to start with `use-cases/`
+- `guard_use_case_update()` was re-created so a manager cannot change another
+  author's `screenshot_path`
+
+Migration `20261210000005_screenshots_storage.sql`
+- private `screenshots` bucket, 2 MB limit, PNG/JPEG/WebP only
+- objects keyed `use-cases/<use_case_id>/<uuid>.<ext>`; the second folder
+  segment names the row
+- Storage RLS: read for the author or any manager, insert/update/delete for the
+  author only. A manager can view an image but never replace or delete it
+- the app stores the key, never a URL; reads use short-lived signed URLs minted
+  through `src/lib/api.js`
+
 Rules for any future change:
 1. RLS stays on for every table. A new table ships with policies, or it is
    unreachable by design.
@@ -164,6 +182,9 @@ Rules for any future change:
 - Employee A cannot change `status` or `manager_comment` on its own use case.
 - An employee cannot change its own `role`, or sign up as a manager.
 - A logged-out visitor cannot read any table.
+- Employee B cannot get a signed URL for Employee A's screenshot, and cannot
+  upload into A's folder; the manager can read every screenshot but cannot
+  upload, replace or delete one.
 
 ## Product rules
 
