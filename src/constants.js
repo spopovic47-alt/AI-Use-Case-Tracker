@@ -8,7 +8,16 @@ export const AI_TOOLS = ['ChatGPT', 'Claude', 'Copilot', 'Gemini', 'Other']
 
 export const STATUSES = ['Idea', 'Testing', 'In use', 'Rejected']
 
-export const REPO_URL = 'https://github.com/spopovic47-alt/AI-Use-Case-Tracker'
+/**
+ * Screenshot attachment. The bucket is private: the database row stores the
+ * object key, and the app mints a short-lived signed URL when it renders.
+ * Limits mirror the bucket settings in
+ * supabase/migrations/20261211000002_screenshots_storage.sql.
+ */
+export const SCREENSHOT_BUCKET = 'screenshots'
+export const SCREENSHOT_MAX_BYTES = 2 * 1024 * 1024
+export const SCREENSHOT_TYPES = ['image/png', 'image/jpeg', 'image/webp']
+export const SCREENSHOT_URL_TTL = 60 * 10
 
 /** Badge classes per status. Kept next to STATUSES so they cannot drift. */
 export const STATUS_BADGE = {

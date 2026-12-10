@@ -1,5 +1,11 @@
 import { supabase } from './supabase'
-import { STATUSES } from '../constants'
+import {
+  SCREENSHOT_BUCKET,
+  SCREENSHOT_MAX_BYTES,
+  SCREENSHOT_TYPES,
+  SCREENSHOT_URL_TTL,
+  STATUSES,
+} from '../constants'
 
 /**
  * The only module that touches data.
@@ -11,7 +17,8 @@ import { STATUSES } from '../constants'
 
 const SELECT = `
   id, user_id, title, problem, ai_tool, department_id,
-  hours_saved_per_week, status, manager_comment, created_at, updated_at,
+  hours_saved_per_week, status, manager_comment, screenshot_path,
+  created_at, updated_at,
   department:departments(name),
   author:profiles(full_name)
 `
@@ -35,6 +42,18 @@ function fail(error) {
   }
   if (/jwt|session|refresh token/i.test(message)) {
     return new Error('Your session expired. Please log in again.')
+  }
+
+  // Storage failures arrive with a status code rather than a Postgres code.
+  const status = error.statusCode ?? error.status
+  if (status === 413 || /too large|exceeded the maximum/i.test(message)) {
+    return new Error('That image is too large. Keep it under 2 MB.')
+  }
+  if (status === 415 || /mime|content.?type|not supported/i.test(message)) {
+    return new Error('Use a PNG, JPEG or WebP image.')
+  }
+  if (status === 403 || /row-level security|not authorized/i.test(message)) {
+    return new Error('You do not have permission to do that.')
   }
   return new Error(message)
 }
@@ -220,8 +239,24 @@ export async function updateUseCase(id, input) {
   return shape(data)
 }
 
-/** @returns {Promise<void>} */
-export async function deleteUseCase(id) {
+/**
+ * Removes the image before the row, because the Storage delete policy checks
+ * that the owning use case still exists. A failed object removal is harmless:
+ * deleting the row makes the object unreachable anyway.
+ *
+ * @param {string} id
+ * @param {string|null} [screenshotPath]
+ * @returns {Promise<void>}
+ */
+export async function deleteUseCase(id, screenshotPath = null) {
+  if (screenshotPath) {
+    try {
+      await supabase.storage.from(SCREENSHOT_BUCKET).remove([screenshotPath])
+    } catch {
+      /* orphaned object, harmless */
+    }
+  }
+
   const { error } = await supabase.from('use_cases').delete().eq('id', id)
   if (error) throw fail(error)
 }
@@ -240,4 +275,109 @@ export async function reviewUseCase(id, { status, manager_comment }) {
 
   if (error) throw fail(error)
   return shape(data)
+}
+
+/* --------------------------------------------------------------- screenshots */
+
+const EXTENSIONS = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' }
+
+/**
+ * Uploads one image for a use case the caller owns. The key is
+ * use-cases/<useCaseId>/<uuid>.<ext> because Storage policies read the second
+ * folder segment to decide access.
+ *
+ * @param {File} file
+ * @param {string} useCaseId
+ * @returns {Promise<string>} the object key stored in use_cases.screenshot_path
+ */
+export async function uploadScreenshot(file, useCaseId) {
+  if (!SCREENSHOT_TYPES.includes(file.type)) {
+    throw new Error('Use a PNG, JPEG or WebP image.')
+  }
+  if (file.size > SCREENSHOT_MAX_BYTES) {
+    throw new Error('That image is too large. Keep it under 2 MB.')
+  }
+
+  const path = `use-cases/${useCaseId}/${crypto.randomUUID()}.${EXTENSIONS[file.type]}`
+  const { error } = await supabase.storage
+    .from(SCREENSHOT_BUCKET)
+    .upload(path, file, { contentType: file.type, cacheControl: '3600' })
+
+  if (error) throw fail(error)
+  return path
+}
+
+/**
+ * Points a use case at an uploaded image, or clears it with null. Only the
+ * author's own row is writable; the trigger rejects a manager doing this.
+ *
+ * @param {string} id
+ * @param {string|null} path
+ * @returns {Promise<object>}
+ */
+export async function setScreenshotPath(id, path) {
+  const { data, error } = await supabase
+    .from('use_cases')
+    .update({ screenshot_path: path })
+    .eq('id', id)
+    .select(SELECT)
+    .single()
+
+  if (error) throw fail(error)
+  return shape(data)
+}
+
+/**
+ * Signs many keys in one round trip. Private-bucket reads go through this,
+ * never a public URL.
+ *
+ * @param {Array<string|null|undefined>} paths
+ * @returns {Promise<Map<string, string>>} key -> signed URL, only for successes
+ */
+export async function getScreenshotUrls(paths) {
+  const keys = [...new Set((paths ?? []).filter(Boolean))]
+  if (keys.length === 0) return new Map()
+
+  const { data, error } = await supabase.storage
+    .from(SCREENSHOT_BUCKET)
+    .createSignedUrls(keys, SCREENSHOT_URL_TTL)
+
+  if (error) throw fail(error)
+
+  const map = new Map()
+  for (const item of data ?? []) {
+    if (!item.error && item.signedUrl) map.set(item.path, item.signedUrl)
+  }
+  return map
+}
+
+/**
+ * @param {string} path
+ * @returns {Promise<string|null>} a signed URL valid for a few minutes
+ */
+export async function getScreenshotUrl(path) {
+  if (!path) return null
+
+  const { data, error } = await supabase.storage
+    .from(SCREENSHOT_BUCKET)
+    .createSignedUrl(path, SCREENSHOT_URL_TTL)
+
+  if (error) throw fail(error)
+  return data?.signedUrl ?? null
+}
+
+/**
+ * Best-effort object removal. Callers treat a failure as harmless: the row no
+ * longer references the key, so the object is unreachable anyway.
+ *
+ * @param {string|null|undefined} path
+ * @returns {Promise<void>}
+ */
+export async function deleteScreenshot(path) {
+  if (!path) return
+  try {
+    await supabase.storage.from(SCREENSHOT_BUCKET).remove([path])
+  } catch {
+    /* orphaned object, harmless */
+  }
 }

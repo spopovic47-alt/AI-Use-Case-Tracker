@@ -29,12 +29,9 @@ export default function Layout() {
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
-          <Link to="/" className="flex items-center gap-2.5">
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-slate-900 text-[11px] font-bold tracking-tight text-white">
-              AI
-            </span>
+          <Link to="/" className="flex items-center">
             <span className="text-sm font-semibold tracking-tight text-slate-900">
-              Use-Case Tracker
+              AI Use-Case Tracker
             </span>
           </Link>
 
