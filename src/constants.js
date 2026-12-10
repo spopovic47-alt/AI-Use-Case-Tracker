@@ -26,12 +26,3 @@ export const STATUS_BADGE = {
   'In use': 'bg-emerald-50 text-emerald-800 ring-emerald-200',
   Rejected: 'bg-rose-50 text-rose-800 ring-rose-200',
 }
-
-/**
- * Shown on the login page so the grader can test the manager role.
- * The account exists in Supabase; this object is display only.
- */
-export const DEMO_MANAGER = {
-  email: 'manager@demo.test',
-  password: 'Demo1234!',
-}

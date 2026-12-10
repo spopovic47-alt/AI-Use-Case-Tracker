@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
-import { DEMO_MANAGER } from '../constants'
 import { Field } from '../components/Field'
 import AuthShell from '../components/AuthShell'
 import { ErrorNotice } from '../components/states'
@@ -84,30 +83,6 @@ export default function Login() {
               {busy ? 'Logging in…' : 'Log in'}
             </button>
           </form>
-
-          <div className="mt-5 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Demo manager account
-            </p>
-            <dl className="mt-2 space-y-1 text-sm">
-              <div className="flex gap-2">
-                <dt className="w-16 shrink-0 text-slate-500">Email</dt>
-                <dd className="font-medium text-slate-900 select-all">
-                  {DEMO_MANAGER.email}
-                </dd>
-              </div>
-              <div className="flex gap-2">
-                <dt className="w-16 shrink-0 text-slate-500">Password</dt>
-                <dd className="font-medium text-slate-900 select-all">
-                  {DEMO_MANAGER.password}
-                </dd>
-              </div>
-            </dl>
-            <p className="mt-2 text-xs text-slate-500">
-              Use it to check the manager views. Create your own account with
-              sign-up to see the employee side.
-            </p>
-          </div>
 
           <p className="mt-5 text-sm text-slate-500">
             No account yet?{' '}
