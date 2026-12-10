@@ -9,7 +9,7 @@ A web app where employees log how they use AI at work and a manager reviews the
 submissions. It reports hours saved per week by tool and by department.
 
 - Repository: https://github.com/spopovic47-alt/AI-Use-Case-Tracker
-- Working app: not deployed yet (Netlify comes later)
+- Working app: https://ai-use-case-trackerup.netlify.app (deploys from `main`)
 - The login page must show the demo manager's email and password, because the
   grader needs to test both roles.
 
@@ -51,10 +51,13 @@ Function with the key held as a Supabase secret.
 
 1. **UI shell (done, branch `phase/1-ui`).** Routes, pages and components, built
    against seeded local records.
-2. **Auth (done, branch `phase/2-auth`).** Sign-up, login, logout, route guards
-   and the department step after sign-up. `src/lib/api.js` now queries Supabase
-   with the logged-in user's JWT.
-3. **Next: Netlify deploy plus the custom skill.**
+2. **Auth (done, branch `phase/2-auth`, merged in PR #1).** Sign-up, login,
+   logout, route guards and the department step after sign-up. `src/lib/api.js`
+   now queries Supabase with the logged-in user's JWT.
+3. **Deploy (branch `phase/3-deploy`).** Netlify builds `main` from
+   `netlify.toml`, the SPA redirect survives a hard refresh, the README covers
+   setup and demo accounts, and the first project skill ships in
+   `.claude/skills/add-ai-tool/`.
 4. **Stretch:** Edge Function auto-categorisation, screenshot attachment.
 
 `src/lib/api.js` remains the only module that touches data, which is what keeps
@@ -64,10 +67,12 @@ the rest of the app independent of the storage layer.
 
 ```
 src/
-  components/     shared UI: layout, form fields, status badge, table, empty state
+  components/     shared UI: layout, footer, form fields, status badge, table,
+                  empty state
   pages/          one file per route
-  lib/            api.js (data seam), supabase.js (client), format.js (helpers)
-  constants.js    AI_TOOLS, STATUSES, DEPARTMENTS fallback
+  lib/            api.js (data seam), auth.jsx (session), supabase.js (client),
+                  format.js (helpers)
+  constants.js    AI_TOOLS, STATUSES, REPO_URL, demo credentials
   App.jsx         routes
   main.jsx        entry
 public/
@@ -75,7 +80,8 @@ public/
 supabase/
   migrations/     schema, triggers, RLS policies - all SQL lives here
   seed.sql        sample data
-.claude/skills/   custom skills
+.claude/skills/   custom skills, one folder per skill
+netlify.toml      build command, publish dir, node version, SPA redirect
 ```
 
 ## Routes
@@ -201,7 +207,11 @@ Rules for any future change:
 
 Project-specific skills live in `.claude/skills/<skill-name>/SKILL.md`. When a
 task repeats across features, propose a skill for it, use it at least once, and
-commit it. Planned candidates: `new-dashboard-card`, `add-ai-tool`.
+commit it.
+
+- `add-ai-tool` (shipped) - add or remove an allowed tool across the check
+  constraint, `AI_TOOLS`, the form and the seed.
+- Candidate: `new-dashboard-card` - a new aggregate on `/dashboard`.
 
 ## Definition of done for any feature
 
