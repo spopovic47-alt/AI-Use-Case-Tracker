@@ -27,6 +27,20 @@ export function LoadingRows({ rows = 4 }) {
   )
 }
 
+export function FullPageSpinner({ label = 'Loading…' }) {
+  return (
+    <div className="grid min-h-[60vh] place-items-center">
+      <div className="flex items-center gap-3 text-sm text-slate-500">
+        <span
+          className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-slate-800"
+          aria-hidden="true"
+        />
+        {label}
+      </div>
+    </div>
+  )
+}
+
 export function ErrorNotice({ message }) {
   if (!message) return null
   return (

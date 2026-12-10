@@ -6,7 +6,8 @@ import {
   listDepartments,
   updateUseCase,
 } from '../lib/api'
-import { AI_TOOLS, DEMO_USER } from '../constants'
+import { AI_TOOLS } from '../constants'
+import { useAuth } from '../lib/auth'
 import { Field } from '../components/Field'
 import StatusBadge from '../components/StatusBadge'
 import { ErrorNotice } from '../components/states'
@@ -29,6 +30,7 @@ export default function UseCaseForm() {
   const { id } = useParams()
   const isEdit = Boolean(id)
   const navigate = useNavigate()
+  const { profile } = useAuth()
 
   const [form, setForm] = useState(EMPTY)
   const [departments, setDepartments] = useState([])
@@ -59,8 +61,10 @@ export default function UseCaseForm() {
             hours_saved_per_week: String(row.hours_saved_per_week ?? 0),
           })
         } else {
-          const own = list.find((dept) => dept.name === DEMO_USER.department)
-          setForm({ ...EMPTY, department_id: own ? own.id : '' })
+          setForm({
+            ...EMPTY,
+            department_id: profile?.department_id ?? '',
+          })
         }
       } catch (err) {
         if (alive) setError(err.message)
@@ -73,7 +77,7 @@ export default function UseCaseForm() {
     return () => {
       alive = false
     }
-  }, [id, isEdit])
+  }, [id, isEdit, profile?.department_id])
 
   function setField(name, value) {
     setForm((current) => ({ ...current, [name]: value }))

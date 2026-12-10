@@ -1,26 +1,28 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { deleteUseCase, listMyUseCases } from '../lib/api'
-import { DEMO_USER } from '../constants'
+import { useAuth } from '../lib/auth'
 import StatusBadge from '../components/StatusBadge'
 import { EmptyState, ErrorNotice, LoadingRows } from '../components/states'
 import { buttonDanger, buttonPrimary, card, td, th } from '../components/ui'
 import { formatDate, formatHours } from '../lib/format'
 
 export default function MyUseCases() {
+  const { user, profile } = useAuth()
   const [rows, setRows] = useState(null)
   const [error, setError] = useState('')
   const [busyId, setBusyId] = useState(null)
 
   const load = useCallback(async () => {
+    if (!user) return
     try {
       setError('')
-      setRows(await listMyUseCases())
+      setRows(await listMyUseCases(user.id))
     } catch (err) {
       setError(err.message)
       setRows([])
     }
-  }, [])
+  }, [user])
 
   useEffect(() => {
     load()
@@ -55,14 +57,26 @@ export default function MyUseCases() {
             My use cases
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            Logged in as {DEMO_USER.full_name} · {DEMO_USER.department}. Only
-            your own entries appear here.
+            {profile ? profile.full_name : 'You'} · only your own entries appear
+            here.
           </p>
         </div>
         <Link to="/use-cases/new" className={buttonPrimary}>
           <span aria-hidden="true">+</span> New use case
         </Link>
       </div>
+
+      {profile && !profile.department_id ? (
+        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <span>Your profile has no department yet.</span>
+          <Link
+            to="/onboarding"
+            className="font-semibold underline underline-offset-2"
+          >
+            Pick one
+          </Link>
+        </div>
+      ) : null}
 
       <ErrorNotice message={error} />
 

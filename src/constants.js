@@ -22,9 +22,7 @@ export const STATUS_BADGE = {
  * Stand-in for the logged-in user until the auth phase.
  * Shape matches a profiles row joined with departments.
  */
-export const DEMO_USER = {
-  id: 'p-ana',
-  full_name: 'Ana Popović',
-  role: 'employee',
-  department: 'Sales',
+export const DEMO_MANAGER = {
+  email: 'manager@demo.test',
+  password: 'Demo1234!',
 }

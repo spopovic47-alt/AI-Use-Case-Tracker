@@ -1,37 +1,30 @@
-import { Link, NavLink, Outlet } from 'react-router-dom'
-import { DEMO_USER, REPO_URL } from '../constants'
-import { cx } from '../lib/format'
-import { resetDemoData } from '../lib/api'
 import { useState } from 'react'
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { REPO_URL } from '../constants'
+import { cx } from '../lib/format'
+import { useAuth } from '../lib/auth'
+import { buttonGhost } from './ui'
 
-const NAV = [
-  { to: '/', label: 'My use cases', end: true },
-  { to: '/review', label: 'Review', manager: true },
-  { to: '/dashboard', label: 'Dashboard', manager: true },
-]
-
-function ResetDemoButton() {
-  const [busy, setBusy] = useState(false)
-
-  async function handleClick() {
-    setBusy(true)
-    await resetDemoData()
-    window.location.reload()
+function navItems(isManager) {
+  const items = [{ to: '/', label: 'My use cases', end: true }]
+  if (isManager) {
+    items.push({ to: '/review', label: 'Review' })
+    items.push({ to: '/dashboard', label: 'Dashboard' })
   }
-
-  return (
-    <button
-      type="button"
-      onClick={handleClick}
-      disabled={busy}
-      className="underline decoration-slate-300 underline-offset-2 transition hover:text-slate-900 hover:decoration-slate-400 disabled:opacity-50"
-    >
-      {busy ? 'Resetting…' : 'Reset demo data'}
-    </button>
-  )
+  return items
 }
 
 export default function Layout() {
+  const { profile, isManager, signOut } = useAuth()
+  const navigate = useNavigate()
+  const [signingOut, setSigningOut] = useState(false)
+
+  async function handleSignOut() {
+    setSigningOut(true)
+    await signOut()
+    navigate('/login', { replace: true })
+  }
+
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur">
@@ -46,7 +39,7 @@ export default function Layout() {
           </Link>
 
           <nav className="flex items-center gap-1 text-sm">
-            {NAV.map((item) => (
+            {navItems(isManager).map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
@@ -61,23 +54,31 @@ export default function Layout() {
                 }
               >
                 {item.label}
-                {item.manager ? (
-                  <span
-                    className="ml-1.5 align-middle text-[10px] font-semibold uppercase tracking-wide opacity-60"
-                    aria-label="manager view"
-                  >
-                    mgr
-                  </span>
-                ) : null}
               </NavLink>
             ))}
           </nav>
 
-          <div className="ml-auto flex items-center gap-2 text-xs text-slate-500">
-            <span className="hidden sm:inline">Viewing as</span>
-            <span className="rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-700">
-              {DEMO_USER.full_name}
-            </span>
+          <div className="ml-auto flex items-center gap-3">
+            <div className="text-right">
+              <p className="text-xs font-medium text-slate-900">
+                {profile ? profile.full_name : '…'}
+              </p>
+              <p className="text-[11px] text-slate-500">
+                {profile
+                  ? `${profile.role === 'manager' ? 'Manager' : 'Employee'}${
+                      profile.department ? ` · ${profile.department}` : ''
+                    }`
+                  : ''}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              disabled={signingOut}
+              className={buttonGhost}
+            >
+              {signingOut ? 'Signing out…' : 'Log out'}
+            </button>
           </div>
         </div>
       </header>
@@ -88,21 +89,15 @@ export default function Layout() {
 
       <footer className="border-t border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-5 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <p>
-            Demo data only. Sign-in, roles and the database come in the next
-            phase.
-          </p>
-          <div className="flex items-center gap-4">
-            <ResetDemoButton />
-            <a
-              href={REPO_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="font-medium text-slate-600 underline decoration-slate-300 underline-offset-2 transition hover:text-slate-900"
-            >
-              GitHub repository
-            </a>
-          </div>
+          <p>AI Use-Case Tracker · internal tool for logging AI use at work.</p>
+          <a
+            href={REPO_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="font-medium text-slate-600 underline decoration-slate-300 underline-offset-2 transition hover:text-slate-900"
+          >
+            GitHub repository
+          </a>
         </div>
       </footer>
     </div>
