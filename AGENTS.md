@@ -9,7 +9,6 @@ A web app where employees log how they use AI at work and a manager reviews the
 submissions. It reports hours saved per week by tool and by department.
 
 - Repository: https://github.com/spopovic47-alt/AI-Use-Case-Tracker
-- Supabase project: https://kzwnuncqzlobmbuhtzhl.supabase.co
 - Working app: not deployed yet (Netlify comes later)
 - The login page must show the demo manager's email and password, because the
   grader needs to test both roles.
@@ -34,11 +33,11 @@ npm run lint
 
 ## Environment
 
-`.env` is git-ignored and never committed:
+`.env` is git-ignored and never committed and holds two variables:
 
 ```
-VITE_SUPABASE_URL=https://kzwnuncqzlobmbuhtzhl.supabase.co
-VITE_SUPABASE_ANON_KEY=sb_publishable_...
+VITE_SUPABASE_URL=
+VITE_SUPABASE_ANON_KEY=
 ```
 
 `.env.example` is committed with the same names and no values.
