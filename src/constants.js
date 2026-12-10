@@ -8,8 +8,6 @@ export const AI_TOOLS = ['ChatGPT', 'Claude', 'Copilot', 'Gemini', 'Other']
 
 export const STATUSES = ['Idea', 'Testing', 'In use', 'Rejected']
 
-export const REPO_URL = 'https://github.com/spopovic47-alt/AI-Use-Case-Tracker'
-
 /**
  * Screenshot attachment. The bucket is private: the database row stores the
  * object key, and the app mints a short-lived signed URL when it renders.

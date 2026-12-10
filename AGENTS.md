@@ -75,7 +75,7 @@ src/
   pages/          one file per route
   lib/            api.js (data seam), auth.jsx (session), supabase.js (client),
                   format.js (helpers)
-  constants.js    AI_TOOLS, STATUSES, REPO_URL, demo credentials
+  constants.js    AI_TOOLS, STATUSES, screenshot limits, demo credentials
   App.jsx         routes
   main.jsx        entry
 public/
@@ -196,7 +196,8 @@ Rules for any future change:
 - Sample data: at least 10 use cases across at least 3 departments, so the
   dashboard is non-zero. It lives in `supabase/seed.sql` and is loaded into the
   database, never faked in the UI.
-- The footer links to the GitHub repository on every page.
+- The footer shows only the one-line tagline on every page. There is no
+  repository link there (removed on request) - do not re-add one.
 - Department is collected right after sign-up, not during it, because the
   sign-up form has no session and therefore cannot read `departments`.
 
