@@ -19,8 +19,8 @@ export const STATUS_BADGE = {
 }
 
 /**
- * Stand-in for the logged-in user until the auth phase.
- * Shape matches a profiles row joined with departments.
+ * Shown on the login page so the grader can test the manager role.
+ * The account exists in Supabase; this object is display only.
  */
 export const DEMO_MANAGER = {
   email: 'manager@demo.test',

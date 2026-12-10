@@ -1,0 +1,16 @@
+# Netlify build settings for the AI Use-Case Tracker.
+# Production deploys come from `main`: every merge triggers a fresh build.
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# SPA routing. Mirrors public/_redirects so a hard refresh on /review,
+# /dashboard or /use-cases/:id/edit never returns 404.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
