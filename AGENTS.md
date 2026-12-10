@@ -49,15 +49,16 @@ Function with the key held as a Supabase secret.
 
 ## Build phases
 
-1. **Now: UI shell with local data.** No auth yet. `src/lib/api.js` is the only
-   module that touches data; it serves seeded demo records from `localStorage`.
-   Do not call `supabase` from pages or components.
-2. **Next: auth.** Sign-up, login, logout, route guards. At that point the
-   internals of `src/lib/api.js` are replaced with supabase-js queries. Nothing
-   else should need to change.
-3. **Then: Netlify deploy plus the custom skill.**
+1. **UI shell (done, branch `phase/1-ui`).** Routes, pages and components, built
+   against seeded local records.
+2. **Auth (done, branch `phase/2-auth`).** Sign-up, login, logout, route guards
+   and the department step after sign-up. `src/lib/api.js` now queries Supabase
+   with the logged-in user's JWT.
+3. **Next: Netlify deploy plus the custom skill.**
+4. **Stretch:** Edge Function auto-categorisation, screenshot attachment.
 
-Keeping the seam at `src/lib/api.js` is what makes step 2 a one-file change.
+`src/lib/api.js` remains the only module that touches data, which is what keeps
+the rest of the app independent of the storage layer.
 
 ## Folder structure
 
@@ -86,11 +87,13 @@ supabase/
 | `/use-cases/:id/edit` | owner only | Edit form |
 | `/review` | manager | All use cases, filters, status, comment |
 | `/dashboard` | manager | Totals, per-status, per-department, per-tool |
-| `/login` | public | Later: sign in plus demo manager credentials |
-| `/signup` | public | Later: sign up |
+| `/login` | public | Sign in, plus the demo manager credentials |
+| `/signup` | public | Sign up |
+| `/onboarding` | employee | Department step right after sign-up |
 
-Auth does not exist yet, so nothing is guarded. `/review` and `/dashboard` are
-reachable directly and labelled "Manager view". Do not pretend that is security.
+`/login` and `/signup` are the only public routes. Everything else is wrapped in
+`RequireAuth`; `/review` and `/dashboard` add `RequireManager`. Those redirects
+are convenience only - the database refuses a non-manager's writes regardless.
 
 ## Data model
 
@@ -164,8 +167,8 @@ Rules for any future change:
 - "Hours saved" totals count only `status = 'In use'`.
 - Dashboards and lists show computed numbers. No hardcoded figures.
 - Sample data: at least 10 use cases across at least 3 departments, so the
-  dashboard is non-zero. Local demo data lives in `src/lib/api.js`; the database
-  seed lives in `supabase/seed.sql`.
+  dashboard is non-zero. It lives in `supabase/seed.sql` and is loaded into the
+  database, never faked in the UI.
 - The footer links to the GitHub repository on every page.
 - Department is collected right after sign-up, not during it, because the
   sign-up form has no session and therefore cannot read `departments`.
@@ -187,8 +190,8 @@ Rules for any future change:
 ## Git workflow
 
 - `main` is always deployable and is what Netlify deploys.
-- One branch per feature: `feature/auth`, `feature/use-case-form`,
-  `feature/manager-review`, `feature/dashboard`. Never commit directly to `main`.
+- One branch per phase, named `phase/<number>-<slug>`: `phase/1-ui`,
+  `phase/2-auth`, `phase/3-deploy`. Never commit directly to `main`.
 - Merge into `main` only through a pull request.
 - Commit often, with messages that describe what changed.
 - Never commit `.env`, keys or secrets. Check `git diff --cached` before committing.
